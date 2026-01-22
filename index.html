@@ -386,6 +386,136 @@
             box-shadow: 0 5px 20px rgba(233, 69, 96, 0.4);
         }
 
+        /* Bouncing Flags Background */
+        .bouncing-flags-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bouncing-flag {
+            position: absolute;
+            font-size: 2rem;
+            opacity: 0.15;
+            user-select: none;
+            filter: blur(1px);
+        }
+
+        /* Mobile Menu Button */
+        .mobile-menu-btn {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #e94560 0%, #ff6b6b 100%);
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(233, 69, 96, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .mobile-menu-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 25px rgba(233, 69, 96, 0.5);
+        }
+
+        /* Mobile Menu Modal */
+        .mobile-menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 500;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .mobile-menu-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .mobile-menu {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px 20px 0 0;
+            padding: 20px;
+            max-height: 70vh;
+            transform: translateY(100%);
+            transition: transform 0.3s ease-out;
+            z-index: 501;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .mobile-menu-overlay.active .mobile-menu {
+            transform: translateY(0);
+        }
+
+        .mobile-menu-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .mobile-menu-header h2 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+        }
+
+        .mobile-menu-close {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .mobile-menu-close:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .mobile-menu .add-trip-btn {
+            margin-bottom: 15px;
+        }
+
+        .mobile-trips-list {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .mobile-trips-list .trip-item {
+            margin-bottom: 10px;
+        }
+
         /* Responsive */
         @media (max-width: 768px) {
             .app-container {
@@ -393,12 +523,28 @@
             }
 
             .sidebar {
-                width: 100%;
-                max-height: 200px;
+                display: none;
+            }
+
+            .mobile-menu-btn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .main-content {
+                padding: 20px;
+                padding-bottom: 100px;
             }
 
             .countdown-grid {
                 grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+
+            .countdown-item {
+                padding: 20px 15px;
+                min-width: auto;
             }
 
             .countdown-value {
@@ -407,6 +553,14 @@
 
             .destination-name {
                 font-size: 1.8rem;
+            }
+
+            .destination-flag {
+                font-size: 4rem;
+            }
+
+            .travel-date {
+                margin-bottom: 30px;
             }
         }
     </style>
@@ -425,6 +579,7 @@
         </aside>
 
         <main class="main-content" id="mainContent">
+            <div class="bouncing-flags-container" id="bouncingFlagsContainer"></div>
             <div class="no-trips-message" id="noTripsMessage">
                 <div class="icon">🌍</div>
                 <h2>No trips planned yet</h2>
@@ -432,6 +587,23 @@
             </div>
             <div class="countdown-container" id="countdownContainer" style="display: none;"></div>
         </main>
+    </div>
+
+    <!-- Mobile Menu Button -->
+    <button class="mobile-menu-btn" onclick="openMobileMenu()">☰</button>
+
+    <!-- Mobile Menu Modal -->
+    <div class="mobile-menu-overlay" id="mobileMenuOverlay" onclick="closeMobileMenuOnOverlay(event)">
+        <div class="mobile-menu">
+            <div class="mobile-menu-header">
+                <h2><span>✈️</span> My Trips</h2>
+                <button class="mobile-menu-close" onclick="closeMobileMenu()">×</button>
+            </div>
+            <button class="add-trip-btn" onclick="closeMobileMenu(); openModal();">
+                <span>+</span> Add New Trip
+            </button>
+            <div class="mobile-trips-list" id="mobileTripslist"></div>
+        </div>
     </div>
 
     <!-- Add Trip Modal -->
@@ -556,6 +728,7 @@
             document.getElementById('noTripsMessage').style.display = 'block';
             document.getElementById('countdownContainer').style.display = 'none';
             if (countdownInterval) clearInterval(countdownInterval);
+            stopBouncingFlags();
         }
 
         function showCountdown(tripId) {
@@ -572,6 +745,7 @@
 
             renderTripsList();
             updateCountdown(trip);
+            initBouncingFlags(trip.flag);
 
             if (countdownInterval) clearInterval(countdownInterval);
             countdownInterval = setInterval(() => updateCountdown(trip), 1000);
@@ -701,8 +875,123 @@
 
         // Close modal on Escape key
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeModal();
+            if (e.key === 'Escape') {
+                closeModal();
+                closeMobileMenu();
+            }
         });
+
+        // Mobile Menu Functions
+        function openMobileMenu() {
+            document.getElementById('mobileMenuOverlay').classList.add('active');
+            renderMobileTripsList();
+        }
+
+        function closeMobileMenu() {
+            document.getElementById('mobileMenuOverlay').classList.remove('active');
+        }
+
+        function closeMobileMenuOnOverlay(e) {
+            if (e.target === document.getElementById('mobileMenuOverlay')) {
+                closeMobileMenu();
+            }
+        }
+
+        function renderMobileTripsList() {
+            const list = document.getElementById('mobileTripslist');
+
+            if (trips.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: rgba(255,255,255,0.6); padding: 20px;">No trips yet. Add your first trip!</p>';
+                return;
+            }
+
+            list.innerHTML = trips.map(trip => `
+                <div class="trip-item ${trip.id === selectedTripId ? 'active' : ''}"
+                     onclick="selectTripFromMobile('${trip.id}')">
+                    <div class="trip-item-header">
+                        <span class="trip-item-flag">${trip.flag}</span>
+                        <span class="trip-item-name">${trip.country}</span>
+                        <button class="delete-trip-btn" onclick="deleteTrip(event, '${trip.id}')">×</button>
+                    </div>
+                    <div class="trip-item-date">${formatDate(trip.date)}</div>
+                </div>
+            `).join('');
+        }
+
+        function selectTripFromMobile(tripId) {
+            showCountdown(tripId);
+            closeMobileMenu();
+        }
+
+        // Bouncing Flags Animation
+        let bouncingFlags = [];
+        let animationFrameId = null;
+
+        function initBouncingFlags(flag) {
+            const container = document.getElementById('bouncingFlagsContainer');
+            container.innerHTML = '';
+            bouncingFlags = [];
+
+            if (!flag || flag === '🌍') return;
+
+            const flagCount = 30;
+            const containerRect = container.getBoundingClientRect();
+
+            for (let i = 0; i < flagCount; i++) {
+                const flagEl = document.createElement('span');
+                flagEl.className = 'bouncing-flag';
+                flagEl.textContent = flag;
+                container.appendChild(flagEl);
+
+                bouncingFlags.push({
+                    el: flagEl,
+                    x: Math.random() * (containerRect.width - 40),
+                    y: Math.random() * (containerRect.height - 40),
+                    vx: (Math.random() - 0.5) * 2,
+                    vy: (Math.random() - 0.5) * 2,
+                    size: 24 + Math.random() * 16
+                });
+
+                flagEl.style.fontSize = bouncingFlags[i].size + 'px';
+            }
+
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            animateFlags();
+        }
+
+        function animateFlags() {
+            const container = document.getElementById('bouncingFlagsContainer');
+            const rect = container.getBoundingClientRect();
+
+            bouncingFlags.forEach(flag => {
+                flag.x += flag.vx;
+                flag.y += flag.vy;
+
+                // Bounce off edges
+                if (flag.x <= 0 || flag.x >= rect.width - flag.size) {
+                    flag.vx *= -1;
+                    flag.x = Math.max(0, Math.min(flag.x, rect.width - flag.size));
+                }
+                if (flag.y <= 0 || flag.y >= rect.height - flag.size) {
+                    flag.vy *= -1;
+                    flag.y = Math.max(0, Math.min(flag.y, rect.height - flag.size));
+                }
+
+                flag.el.style.transform = `translate(${flag.x}px, ${flag.y}px)`;
+            });
+
+            animationFrameId = requestAnimationFrame(animateFlags);
+        }
+
+        function stopBouncingFlags() {
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+            }
+            const container = document.getElementById('bouncingFlagsContainer');
+            container.innerHTML = '';
+            bouncingFlags = [];
+        }
     </script>
 </body>
 </html>

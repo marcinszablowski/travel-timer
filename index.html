@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Travel Countdown</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Left Navigation */
+        .sidebar {
+            width: 280px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-header h1 {
+            font-size: 1.4rem;
+            font-weight: 600;
+        }
+
+        .add-trip-btn {
+            width: 100%;
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #e94560 0%, #ff6b6b 100%);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-bottom: 20px;
+        }
+
+        .add-trip-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(233, 69, 96, 0.4);
+        }
+
+        .trips-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .trip-item {
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .trip-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .trip-item.active {
+            border-color: #e94560;
+            background: rgba(233, 69, 96, 0.1);
+        }
+
+        .trip-item-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+
+        .trip-item-flag {
+            font-size: 1.5rem;
+        }
+
+        .trip-item-name {
+            font-weight: 600;
+            flex: 1;
+        }
+
+        .trip-item-date {
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .delete-trip-btn {
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.4);
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 5px;
+            transition: color 0.2s;
+        }
+
+        .delete-trip-btn:hover {
+            color: #e94560;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Decorative elements */
+        .main-content::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(233, 69, 96, 0.1) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .main-content::after {
+            content: '';
+            position: absolute;
+            bottom: -30%;
+            left: -10%;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(0, 180, 216, 0.1) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .no-trips-message {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .no-trips-message .icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .no-trips-message h2 {
+            margin-bottom: 10px;
+        }
+
+        .countdown-container {
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .destination-flag {
+            font-size: 5rem;
+            margin-bottom: 20px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .destination-name {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #fff 0%, #e0e0e0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .travel-date {
+            font-size: 1.1rem;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 50px;
+        }
+
+        .countdown-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .countdown-item {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px 20px;
+            min-width: 120px;
+        }
+
+        .countdown-value {
+            font-size: 3.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #e94560 0%, #ff6b6b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1;
+            margin-bottom: 10px;
+        }
+
+        .countdown-label {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .trip-passed {
+            font-size: 1.5rem;
+            color: #4ade80;
+            margin-top: 20px;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 450px;
+            transform: scale(0.9);
+            transition: transform 0.3s;
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1);
+        }
+
+        .modal h2 {
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            color: white;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+
+        .flag-picker {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            max-height: 150px;
+            overflow-y: auto;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        .flag-option {
+            font-size: 1.8rem;
+            padding: 5px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .flag-option:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .flag-option.selected {
+            border-color: #e94560;
+            background: rgba(233, 69, 96, 0.2);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-cancel {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .btn-cancel:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-save {
+            background: linear-gradient(135deg, #e94560 0%, #ff6b6b 100%);
+            color: white;
+        }
+
+        .btn-save:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(233, 69, 96, 0.4);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .app-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                max-height: 200px;
+            }
+
+            .countdown-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .countdown-value {
+                font-size: 2.5rem;
+            }
+
+            .destination-name {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <span style="font-size: 1.5rem;">✈️</span>
+                <h1>Travel Countdown</h1>
+            </div>
+            <button class="add-trip-btn" onclick="openModal()">
+                <span>+</span> Add New Trip
+            </button>
+            <div class="trips-list" id="tripsList"></div>
+        </aside>
+
+        <main class="main-content" id="mainContent">
+            <div class="no-trips-message" id="noTripsMessage">
+                <div class="icon">🌍</div>
+                <h2>No trips planned yet</h2>
+                <p>Add your first trip to start the countdown!</p>
+            </div>
+            <div class="countdown-container" id="countdownContainer" style="display: none;"></div>
+        </main>
+    </div>
+
+    <!-- Add Trip Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <h2>✈️ Plan Your Trip</h2>
+            <form id="tripForm">
+                <div class="form-group">
+                    <label for="countryName">Destination</label>
+                    <input type="text" id="countryName" placeholder="e.g., Japan, France, Brazil" required>
+                </div>
+                <div class="form-group">
+                    <label for="travelDate">Travel Date</label>
+                    <input type="date" id="travelDate" required>
+                </div>
+                <div class="form-group">
+                    <label>Choose Flag</label>
+                    <div class="flag-picker" id="flagPicker"></div>
+                </div>
+                <div class="modal-buttons">
+                    <button type="button" class="btn-cancel" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn-save">Save Trip</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Flag emoji list
+        const flags = [
+            '🇯🇵', '🇫🇷', '🇮🇹', '🇪🇸', '🇬🇧', '🇺🇸', '🇨🇦', '🇧🇷', '🇦🇺', '🇩🇪',
+            '🇳🇱', '🇧🇪', '🇨🇭', '🇦🇹', '🇵🇹', '🇬🇷', '🇹🇷', '🇪🇬', '🇲🇦', '🇿🇦',
+            '🇰🇷', '🇨🇳', '🇹🇭', '🇻🇳', '🇮🇩', '🇵🇭', '🇲🇾', '🇸🇬', '🇮🇳', '🇦🇪',
+            '🇲🇽', '🇦🇷', '🇨🇱', '🇵🇪', '🇨🇴', '🇨🇷', '🇨🇺', '🇯🇲', '🇵🇷', '🇩🇴',
+            '🇳🇴', '🇸🇪', '🇫🇮', '🇩🇰', '🇮🇸', '🇮🇪', '🇵🇱', '🇨🇿', '🇭🇺', '🇷🇴',
+            '🇷🇺', '🇺🇦', '🇮🇱', '🇸🇦', '🇶🇦', '🇰🇼', '🇴🇲', '🇯🇴', '🇱🇧', '🇳🇿'
+        ];
+
+        let trips = [];
+        let selectedTripId = null;
+        let selectedFlag = '🌍';
+        let countdownInterval = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTrips();
+            initFlagPicker();
+            setMinDate();
+        });
+
+        function setMinDate() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('travelDate').setAttribute('min', today);
+        }
+
+        function initFlagPicker() {
+            const picker = document.getElementById('flagPicker');
+            picker.innerHTML = flags.map(flag =>
+                `<span class="flag-option ${flag === selectedFlag ? 'selected' : ''}"
+                       onclick="selectFlag('${flag}')">${flag}</span>`
+            ).join('');
+        }
+
+        function selectFlag(flag) {
+            selectedFlag = flag;
+            document.querySelectorAll('.flag-option').forEach(el => {
+                el.classList.toggle('selected', el.textContent === flag);
+            });
+        }
+
+        function loadTrips() {
+            const saved = localStorage.getItem('travelTrips');
+            trips = saved ? JSON.parse(saved) : [];
+            renderTripsList();
+
+            if (trips.length > 0) {
+                if (!selectedTripId || !trips.find(t => t.id === selectedTripId)) {
+                    selectedTripId = trips[0].id;
+                }
+                showCountdown(selectedTripId);
+            } else {
+                showNoTrips();
+            }
+        }
+
+        function saveTrips() {
+            localStorage.setItem('travelTrips', JSON.stringify(trips));
+        }
+
+        function renderTripsList() {
+            const list = document.getElementById('tripsList');
+
+            if (trips.length === 0) {
+                list.innerHTML = '';
+                return;
+            }
+
+            list.innerHTML = trips.map(trip => `
+                <div class="trip-item ${trip.id === selectedTripId ? 'active' : ''}"
+                     onclick="showCountdown('${trip.id}')">
+                    <div class="trip-item-header">
+                        <span class="trip-item-flag">${trip.flag}</span>
+                        <span class="trip-item-name">${trip.country}</span>
+                        <button class="delete-trip-btn" onclick="deleteTrip(event, '${trip.id}')">×</button>
+                    </div>
+                    <div class="trip-item-date">${formatDate(trip.date)}</div>
+                </div>
+            `).join('');
+        }
+
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-US', {
+                weekday: 'short',
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
+
+        function showNoTrips() {
+            document.getElementById('noTripsMessage').style.display = 'block';
+            document.getElementById('countdownContainer').style.display = 'none';
+            if (countdownInterval) clearInterval(countdownInterval);
+        }
+
+        function showCountdown(tripId) {
+            selectedTripId = tripId;
+            const trip = trips.find(t => t.id === tripId);
+
+            if (!trip) {
+                showNoTrips();
+                return;
+            }
+
+            document.getElementById('noTripsMessage').style.display = 'none';
+            document.getElementById('countdownContainer').style.display = 'block';
+
+            renderTripsList();
+            updateCountdown(trip);
+
+            if (countdownInterval) clearInterval(countdownInterval);
+            countdownInterval = setInterval(() => updateCountdown(trip), 1000);
+        }
+
+        function updateCountdown(trip) {
+            const container = document.getElementById('countdownContainer');
+            const targetDate = new Date(trip.date + 'T00:00:00');
+            const now = new Date();
+            const diff = targetDate - now;
+
+            let countdownHTML = `
+                <div class="destination-flag">${trip.flag}</div>
+                <h2 class="destination-name">${trip.country}</h2>
+                <p class="travel-date">${formatDate(trip.date)}</p>
+            `;
+
+            if (diff <= 0) {
+                countdownHTML += `
+                    <div class="countdown-grid">
+                        <div class="countdown-item">
+                            <div class="countdown-value">0</div>
+                            <div class="countdown-label">Days</div>
+                        </div>
+                        <div class="countdown-item">
+                            <div class="countdown-value">0</div>
+                            <div class="countdown-label">Hours</div>
+                        </div>
+                        <div class="countdown-item">
+                            <div class="countdown-value">0</div>
+                            <div class="countdown-label">Minutes</div>
+                        </div>
+                        <div class="countdown-item">
+                            <div class="countdown-value">0</div>
+                            <div class="countdown-label">Seconds</div>
+                        </div>
+                    </div>
+                    <div class="trip-passed">🎉 Your trip has arrived! Bon voyage!</div>
+                `;
+            } else {
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+                countdownHTML += `
+                    <div class="countdown-grid">
+                        <div class="countdown-item">
+                            <div class="countdown-value">${days}</div>
+                            <div class="countdown-label">Days</div>
+                        </div>
+                        <div class="countdown-item">
+                            <div class="countdown-value">${hours}</div>
+                            <div class="countdown-label">Hours</div>
+                        </div>
+                        <div class="countdown-item">
+                            <div class="countdown-value">${minutes}</div>
+                            <div class="countdown-label">Minutes</div>
+                        </div>
+                        <div class="countdown-item">
+                            <div class="countdown-value">${seconds}</div>
+                            <div class="countdown-label">Seconds</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = countdownHTML;
+        }
+
+        function openModal() {
+            document.getElementById('modalOverlay').classList.add('active');
+            document.getElementById('tripForm').reset();
+            selectedFlag = '🌍';
+            initFlagPicker();
+            setMinDate();
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.remove('active');
+        }
+
+        document.getElementById('tripForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const country = document.getElementById('countryName').value.trim();
+            const date = document.getElementById('travelDate').value;
+
+            if (!country || !date) return;
+
+            const newTrip = {
+                id: Date.now().toString(),
+                country,
+                date,
+                flag: selectedFlag
+            };
+
+            trips.push(newTrip);
+            saveTrips();
+            closeModal();
+            selectedTripId = newTrip.id;
+            renderTripsList();
+            showCountdown(newTrip.id);
+        });
+
+        function deleteTrip(event, tripId) {
+            event.stopPropagation();
+
+            if (!confirm('Delete this trip?')) return;
+
+            trips = trips.filter(t => t.id !== tripId);
+            saveTrips();
+
+            if (selectedTripId === tripId) {
+                selectedTripId = trips.length > 0 ? trips[0].id : null;
+            }
+
+            loadTrips();
+        }
+
+        // Close modal on overlay click
+        document.getElementById('modalOverlay').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('modalOverlay')) {
+                closeModal();
+            }
+        });
+
+        // Close modal on Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+    </script>
+</body>
+</html>
